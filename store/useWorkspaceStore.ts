@@ -1,17 +1,44 @@
+import { TreeNode } from '@/types';
 import { create } from 'zustand';
 
 interface WorkspaceState {
   currentFilePath: string | null;
-  fileContent: string;
-  projectStructure: string; // Lưu cấu trúc thư mục
-  setContext: (path: string, content: string) => void;
-  setProjectStructure: (structure: string) => void;
+  openTabs: string[];
+  files: Record<string, string>;
+  projectStructure: TreeNode[];
+
+  setProjectStructure: (tree: TreeNode[]) => void;
+  openFile: (path: string, content: string) => void;
+  closeTab: (path: string) => void;
+  updateFileContent: (path: string, content: string) => void;
+  selectTab: (path: string) => void;
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   currentFilePath: null,
-  fileContent: '',
-  projectStructure: '',
-  setContext: (path, content) => set({ currentFilePath: path, fileContent: content }),
-  setProjectStructure: (structure) => set({ projectStructure: structure }),
+  openTabs: [],
+  files: {},
+  projectStructure: [],
+
+  setProjectStructure: (tree) => set({ projectStructure: tree }),
+
+  openFile: (path, content) => set((state) => ({
+    currentFilePath: path,
+    openTabs: state.openTabs.includes(path) ? state.openTabs : [...state.openTabs, path],
+    files: { ...state.files, [path]: content }
+  })),
+
+  selectTab: (path) => set({ currentFilePath: path }),
+
+  closeTab: (path) => set((state) => {
+    const newTabs = state.openTabs.filter(t => t !== path);
+    return {
+      openTabs: newTabs,
+      currentFilePath: state.currentFilePath === path ? (newTabs[0] || null) : state.currentFilePath
+    };
+  }),
+
+  updateFileContent: (path, content) => set((state) => ({
+    files: { ...state.files, [path]: content }
+  })),
 }));
